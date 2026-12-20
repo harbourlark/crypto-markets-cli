@@ -1,0 +1,58 @@
+{
+  "name": "crypto-markets-cli",
+  "version": "0.1.0",
+  "description": "Zero-config TypeScript CLI and library to inspect live spot and perpetual market specifications (tick size, lot size, min order size, max leverage, status) across Hyperliquid and 9 major crypto exchanges.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "crypto-markets": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "start": "tsx src/cli.ts"
+  },
+  "keywords": [
+    "hyperliquid",
+    "crypto",
+    "markets",
+    "instruments",
+    "tick-size",
+    "lot-size",
+    "exchange-info",
+    "typescript",
+    "cli",
+    "binance",
+    "bybit",
+    "okx",
+    "bitget",
+    "kucoin",
+    "gateio",
+    "coinbase",
+    "kraken",
+    "htx"
+  ],
+  "dependencies": {
+    "@siebly/hyperliquid-api": "latest",
+    "binance": "latest",
+    "bybit-api": "latest",
+    "okx-api": "latest",
+    "bitget-api": "latest",
+    "kucoin-api": "latest",
+    "gateio-api": "latest",
+    "coinbase-api": "latest",
+    "@siebly/kraken-api": "latest",
+    "@siebly/htx-api": "latest"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}

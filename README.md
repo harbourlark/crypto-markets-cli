@@ -19,6 +19,27 @@ No API keys are required because every lookup uses public market-metadata endpoi
 | Kraken | Spot | `@siebly/kraken-api` |
 | HTX | Spot | `@siebly/htx-api` |
 
+## Install from npm
+
+Run it straight away with `npx`:
+
+```bash
+npx crypto-markets-cli --help
+```
+
+Or install it globally to get the `crypto-markets` command:
+
+```bash
+npm install -g crypto-markets-cli
+crypto-markets --help
+```
+
+Use it as a library in your own project:
+
+```bash
+npm install crypto-markets-cli
+```
+
 ## Install and build
 
 ```bash

@@ -83,6 +83,10 @@ const solMatches = await searchMarkets('SOL', {
 console.log(solMatches.markets);
 ```
 
+## Underlying SDKs
+
+Powered by the MIT-licensed TypeScript exchange SDKs from [Siebly](https://siebly.io) ([docs](https://docs.siebly.com/)).
+
 ## Licence
 
 MIT

@@ -1,113 +1,104 @@
 # crypto-markets-cli
 
-Zero-config TypeScript CLI and library to inspect live spot and perpetual market specifications across Hyperliquid and 9 major crypto exchanges: tick size, lot/step size, minimum order size, maximum leverage, quote currency, and trading status.
+Zero-config TypeScript CLI and library to inspect live spot and perpetual market specifications (tick size, lot size, minimum order size, max leverage, and trading status) across **Hyperliquid** and 9 major crypto exchanges.
 
-No API keys are required because every lookup uses public market-metadata endpoints.
+Built on the typed [Siebly](https://siebly.io) Node.js/TypeScript exchange SDKs ([siebly.com](https://siebly.com) | [docs.siebly.com](https://docs.siebly.com/) | [Hyperliquid SDK docs](https://docs.siebly.com/hyperliquid/)). No API keys, no hardcoded exchange URLs, and no manual REST wrappers.
 
-## Supported exchanges
+## Features
 
-| Exchange | Market type | SDK dependency |
-| --- | --- | --- |
-| Hyperliquid | Perpetual | `@siebly/hyperliquid-api` |
-| Binance | Spot | `binance` |
-| Bybit | Spot | `bybit-api` |
-| OKX | Spot | `okx-api` |
-| Bitget | Spot | `bitget-api` |
-| KuCoin | Spot | `kucoin-api` |
-| Gate.io | Spot | `gateio-api` |
-| Coinbase | Spot | `coinbase-api` |
-| Kraken | Spot | `@siebly/kraken-api` |
-| HTX | Spot | `@siebly/htx-api` |
+- Compare tick sizes, lot sizes, minimum order sizes, and leverage limits across 10 exchanges from one command or function call.
+- Zero-config public mainnet reads out of the box (no API keys required).
+- Lazy per-exchange SDK client reuse, per-exchange timeouts, and `AbortSignal` support.
+- Strict input validation and machine-readable `--json` output for scripts, bots, and CI checks.
 
-## Install from npm
+## Supported Exchanges and SDKs
 
-Run it straight away with `npx`:
+All 10 active Siebly TypeScript SDKs are wired in directly:
 
-```bash
-npx crypto-markets-cli --help
-```
+| Exchange | Market Type | npm Package | GitHub Repository |
+| --- | --- | --- | --- |
+| Hyperliquid | Perpetuals | `@siebly/hyperliquid-api` | https://github.com/sieblyio/hyperliquid-api |
+| Binance | Spot | `binance` | https://github.com/sieblyio/binance |
+| Bybit | Spot | `bybit-api` | https://github.com/sieblyio/bybit-api |
+| OKX | Spot | `okx-api` | https://github.com/sieblyio/okx-api |
+| Bitget | Spot | `bitget-api` | https://github.com/sieblyio/bitget-api |
+| KuCoin | Spot | `kucoin-api` | https://github.com/sieblyio/kucoin-api |
+| Gate.io | Spot | `gateio-api` | https://github.com/sieblyio/gateio-api |
+| Coinbase | Spot | `coinbase-api` | https://github.com/sieblyio/coinbase-api |
+| Kraken | Spot | `@siebly/kraken-api` | https://github.com/sieblyio/kraken-api |
+| HTX | Spot | `@siebly/htx-api` | https://github.com/sieblyio/htx-api |
 
-Or install it globally to get the `crypto-markets` command:
+## Quick Start
 
-```bash
-npm install -g crypto-markets-cli
-crypto-markets --help
-```
-
-Use it as a library in your own project:
+Requires Node.js 20+.
 
 ```bash
-npm install crypto-markets-cli
-```
-
-## Install and build
-
-```bash
+git clone https://github.com/harbourlark/crypto-markets-cli.git
+cd crypto-markets-cli
 npm install
 npm run build
 ```
 
-## CLI usage
-
-Compare one base asset side by side across all 10 exchanges:
+### CLI Usage
 
 ```bash
+# Compare BTC market specs across all 10 exchanges
 node dist/cli.js inspect BTC
-```
 
-Example output:
+# Filter to specific exchanges and output JSON
+node dist/cli.js inspect ETH --exchanges hyperliquid,okx,kraken --json
 
-```text
-EXCHANGE     TYPE  SYMBOL    QUOTE  TICK SIZE   STEP SIZE   MIN SIZE    MAX LEV  STATUS
------------  ----  --------  -----  ----------  ----------  ----------  -------  --------
-hyperliquid  perp  BTC       USDC   sigfigs(5)  0.00001     0.00001     40x      active
-binance      spot  BTCUSDC   USDC   0.01000000  0.00001000  0.00001000  -        trading
-bybit        spot  BTCUSDC   USDC   0.1         0.000001    0.000001    -        trading
-okx          spot  BTC-USDC  USDC   0.1         0.00000001  0.00001     -        live
-bitget       spot  BTCUSDC   USDC   0.01        0.000001    0           -        online
-kucoin       spot  BTC-USDC  USDC   0.1         0.00000001  0.00001     -        active
-gateio       spot  BTC_USDC  USDC   0.01        0.000001    0.000001    -        tradable
-coinbase     spot  BTC-USDC  USDC   0.01        0.00000001  0.00000001  -        online
-kraken       spot  XBT/USDC  USDC   0.01        0.00000001  0.00006     10x      online
-htx          spot  btcusdc   USDC   0.01        0.000001    -           -        online
-```
-
-List markets on a single exchange:
-
-```bash
+# List Hyperliquid perpetual markets
 node dist/cli.js list hyperliquid --limit 15
-node dist/cli.js list okx --quote USDT --limit 20
+
+# Search across exchanges with a custom timeout (ms)
+node dist/cli.js search SOL --exchanges hyperliquid,binance,coinbase --timeout 8000
 ```
 
-Search symbols across selected exchanges, or emit JSON for scripts and CI checks:
+CLI flags accept both `--flag value` and `--flag=value` forms. Invalid commands or flag values exit with code `2`.
 
-```bash
-node dist/cli.js search SOL --exchanges hyperliquid,binance,okx,coinbase --limit 10
-node dist/cli.js inspect ETH --quote USDC --json
-```
-
-## Library usage
+## Library Usage
 
 ```ts
-import { inspectBase, fetchMarkets, searchMarkets } from 'crypto-markets-cli';
+import { inspectBase, searchMarkets } from 'crypto-markets-cli';
 
-const btc = await inspectBase('BTC');
-console.log(btc.markets);
+const controller = new AbortController();
 
-const hlOnly = await fetchMarkets({ exchanges: ['hyperliquid'] });
-console.log(hlOnly.markets.length);
+const btc = await inspectBase('BTC', {
+  exchanges: ['hyperliquid', 'binance', 'okx', 'kraken'],
+  timeoutMs: 10_000,
+  signal: controller.signal,
+});
 
-const solMatches = await searchMarkets('SOL', {
-  exchanges: ['hyperliquid', 'binance', 'coinbase'],
+console.table(btc.markets);
+
+const sol = await searchMarkets('SOL', {
+  exchanges: ['hyperliquid', 'coinbase'],
   limit: 10,
 });
-console.log(solMatches.markets);
+console.log(sol.markets.length, 'markets found');
 ```
 
-## Underlying SDKs
+## Live Verification
 
-Powered by the MIT-licensed TypeScript exchange SDKs from [Siebly](https://siebly.io) ([docs](https://docs.siebly.com/)).
+Run the zero-key mainnet smoke check to verify live responses from Hyperliquid, OKX, and Kraken:
 
-## Licence
+```bash
+npm run typecheck
+npm run build
+npm run smoke
+```
+
+## Security Note
+
+This tool only calls public exchange metadata endpoints and does not use API keys. If you extend it with authenticated Siebly SDK calls, always use strict IP whitelists and grant API keys only the minimum permissions required. See [SECURITY.md](./SECURITY.md).
+
+## Resources
+
+- Siebly SDKs: https://siebly.io and https://siebly.com
+- Documentation: https://docs.siebly.com/
+- Hyperliquid TypeScript SDK guide: https://docs.siebly.com/hyperliquid/
+
+## License
 
 MIT

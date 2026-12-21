@@ -38,6 +38,15 @@ export interface FetchMarketsResult {
 }
 
 export interface FetchMarketsOptions {
-  exchanges?: ExchangeId[];
+  exchanges?: readonly ExchangeId[];
   timeoutMs?: number;
+  signal?: AbortSignal;
+}
+
+export interface InspectBaseOptions extends FetchMarketsOptions {
+  quote?: string;
+}
+
+export interface SearchMarketsOptions extends FetchMarketsOptions {
+  limit?: number;
 }

@@ -1,7 +1,11 @@
 import {
+  compareBaseAssetSpecs,
   inspectBase,
-  searchMarkets,
   resetExchangeClients,
+  roundPriceToTick,
+  roundQuantityToStep,
+  searchMarkets,
+  summariseExchangeCoverage,
 } from './index.js';
 
 async function main(): Promise<void> {
@@ -19,6 +23,29 @@ async function main(): Promise<void> {
   const hl = inspectRes.markets.find((m) => m.exchange === 'hyperliquid');
   if (!hl || !hl.stepSize || hl.maxLeverage === undefined) {
     throw new Error('Expected live Hyperliquid BTC perp market spec with maxLeverage');
+  }
+
+  const comparison = compareBaseAssetSpecs(inspectRes.markets, 'BTC');
+  if (comparison.totalMatches === 0 || !comparison.highestLeverage) {
+    throw new Error('Expected non-empty BTC comparison with highestLeverage');
+  }
+
+  const roundedQty = roundQuantityToStep(0.1234567, hl.stepSize, hl.minSize);
+  if (!roundedQty || !roundedQty.meetsMinSize) {
+    throw new Error('Expected valid rounded Hyperliquid BTC quantity');
+  }
+
+  const okxBtc = inspectRes.markets.find((m) => m.exchange === 'okx');
+  const roundedOkxPrice = okxBtc
+    ? roundPriceToTick(95123.4567, okxBtc.tickSize, 'down')
+    : null;
+  if (okxBtc && roundedOkxPrice === null) {
+    throw new Error('Expected valid rounded OKX BTC price');
+  }
+
+  const coverage = summariseExchangeCoverage(inspectRes.markets);
+  if (coverage.length === 0) {
+    throw new Error('Expected non-empty exchange coverage summary');
   }
 
   const searchRes = await searchMarkets('ETH', {
@@ -56,6 +83,15 @@ async function main(): Promise<void> {
           stepSize: m.stepSize,
           maxLeverage: m.maxLeverage,
         })),
+        comparison: {
+          exchangesCovered: comparison.exchangesCovered,
+          finestTick: comparison.finestTick,
+          smallestStep: comparison.smallestStep,
+          highestLeverage: comparison.highestLeverage,
+        },
+        roundedHlQty: roundedQty,
+        roundedOkxPrice,
+        coverageCount: coverage.length,
         searchCount: searchRes.markets.length,
         errors: [...inspectRes.errors, ...searchRes.errors],
       },

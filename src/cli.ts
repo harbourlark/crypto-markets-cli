@@ -3,7 +3,15 @@ import { realpathSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ALL_EXCHANGES, type ExchangeId } from './types.js';
 import { fetchMarkets, inspectBase, searchMarkets } from './exchanges.js';
-import { formatMarketsTable } from './format.js';
+import {
+  compareBaseAssetSpecs,
+  summariseExchangeCoverage,
+} from './analytics.js';
+import {
+  formatBaseComparison,
+  formatExchangeCoverage,
+  formatMarketsTable,
+} from './format.js';
 import {
   assertAssetCode,
   assertLimit,
@@ -34,7 +42,9 @@ function printHelp(): void {
   console.log(`crypto-markets - Inspect live market specs across 10 crypto exchanges
 
 Usage:
-  crypto-markets inspect <BASE> [--quote USDT] [--exchanges a,b] [--timeout 12000] [--json]
+  crypto-markets inspect <BASE> [--quote USDT] [--exchanges a,b] [--stats] [--timeout 12000] [--json]
+  crypto-markets compare <BASE> [--quote USDT] [--exchanges a,b] [--timeout 12000] [--json]
+  crypto-markets summary [--exchanges a,b] [--timeout 12000] [--json]
   crypto-markets list <EXCHANGE> [--quote USDT] [--limit 25] [--timeout 12000] [--json]
   crypto-markets search <QUERY> [--exchanges a,b] [--limit 40] [--timeout 12000] [--json]
   crypto-markets --version | --help
@@ -44,15 +54,18 @@ Exchanges:
 
 Examples:
   crypto-markets inspect BTC
-  crypto-markets inspect ETH --quote USDC --json
+  crypto-markets compare BTC --exchanges hyperliquid,okx,kraken
+  crypto-markets summary --exchanges hyperliquid,binance,okx,kraken
+  crypto-markets inspect ETH --quote USDC --stats --json
   crypto-markets list hyperliquid --limit 15
   crypto-markets search SOL --exchanges hyperliquid,binance,okx,coinbase
 `);
 }
 
-interface ParsedCliArgs {
+export interface ParsedCliArgs {
   positionals: string[];
   json: boolean;
+  stats: boolean;
   help: boolean;
   version: boolean;
   quote?: string;
@@ -71,6 +84,7 @@ function parseIntFlag(raw: string, flag: string): number {
 export function parseCliArgs(argv: readonly string[]): ParsedCliArgs {
   const positionals: string[] = [];
   let json = false;
+  let stats = false;
   let help = false;
   let version = false;
   let quote: string | undefined;
@@ -90,6 +104,10 @@ export function parseCliArgs(argv: readonly string[]): ParsedCliArgs {
     }
     if (token === '--json') {
       json = true;
+      continue;
+    }
+    if (token === '--stats') {
+      stats = true;
       continue;
     }
 
@@ -134,7 +152,17 @@ export function parseCliArgs(argv: readonly string[]): ParsedCliArgs {
     positionals.push(token);
   }
 
-  return { positionals, json, help, version, quote, exchanges, limit, timeoutMs };
+  return {
+    positionals,
+    json,
+    stats,
+    help,
+    version,
+    quote,
+    exchanges,
+    limit,
+    timeoutMs,
+  };
 }
 
 export async function runCli(argv: readonly string[]): Promise<void> {
@@ -161,10 +189,63 @@ export async function runCli(argv: readonly string[]): Promise<void> {
       quote: parsed.quote,
       timeoutMs: parsed.timeoutMs,
     });
+    if (parsed.stats) {
+      const comparison = compareBaseAssetSpecs(res.markets, target, parsed.quote);
+      if (parsed.json) {
+        console.log(JSON.stringify({ ...res, comparison }, null, 2));
+      } else {
+        console.log(formatBaseComparison(comparison, res.errors));
+      }
+      return;
+    }
     if (parsed.json) {
       console.log(JSON.stringify(res, null, 2));
     } else {
       console.log(formatMarketsTable(res.markets, res.errors));
+    }
+    return;
+  }
+
+  if (command === 'compare') {
+    if (!target) {
+      throw new CliUsageError('Missing base asset. Example: crypto-markets compare BTC');
+    }
+    const res = await inspectBase(target, {
+      exchanges: parsed.exchanges,
+      quote: parsed.quote,
+      timeoutMs: parsed.timeoutMs,
+    });
+    const comparison = compareBaseAssetSpecs(res.markets, target, parsed.quote);
+    if (parsed.json) {
+      console.log(
+        JSON.stringify(
+          { comparison, errors: res.errors, fetchedAt: res.fetchedAt },
+          null,
+          2,
+        ),
+      );
+    } else {
+      console.log(formatBaseComparison(comparison, res.errors));
+    }
+    return;
+  }
+
+  if (command === 'summary') {
+    const res = await fetchMarkets({
+      exchanges: parsed.exchanges,
+      timeoutMs: parsed.timeoutMs,
+    });
+    const summaries = summariseExchangeCoverage(res.markets);
+    if (parsed.json) {
+      console.log(
+        JSON.stringify(
+          { summaries, errors: res.errors, fetchedAt: res.fetchedAt },
+          null,
+          2,
+        ),
+      );
+    } else {
+      console.log(formatExchangeCoverage(summaries, res.errors));
     }
     return;
   }

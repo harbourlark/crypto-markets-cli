@@ -1,12 +1,13 @@
 # crypto-markets-cli
 
-Zero-config TypeScript CLI and library to inspect live spot and perpetual market specifications (tick size, lot size, minimum order size, max leverage, and trading status) across **Hyperliquid** and 9 major crypto exchanges.
+Zero-config TypeScript CLI and library to inspect and compare live spot and perpetual market specifications (tick size, lot size, minimum order size, max leverage, and trading status) across **Hyperliquid** and 9 major crypto exchanges.
 
 Built on the typed [Siebly](https://siebly.io) Node.js/TypeScript exchange SDKs ([siebly.com](https://siebly.com) | [docs.siebly.com](https://docs.siebly.com/) | [Hyperliquid SDK docs](https://docs.siebly.com/hyperliquid/)). No API keys, no hardcoded exchange URLs, and no manual REST wrappers.
 
 ## Features
 
-- Compare tick sizes, lot sizes, minimum order sizes, and leverage limits across 10 exchanges from one command or function call.
+- Inspect, search, and compare tick sizes, lot sizes, minimum order sizes, and leverage limits across 10 exchanges from one command or function call.
+- Zero-network `crypto-markets-cli/analytics` subpath for cross-exchange market spec comparisons, exchange coverage summaries, leverage ranking, and tick/step order-sizing helpers (`roundPriceToTick`, `roundQuantityToStep`).
 - Zero-config public mainnet reads out of the box (no API keys required).
 - Lazy per-exchange SDK client reuse, per-exchange timeouts, and `AbortSignal` support.
 - Strict input validation and machine-readable `--json` output for scripts, bots, and CI checks.
@@ -33,6 +34,16 @@ All 10 active Siebly TypeScript SDKs are wired in directly:
 Requires Node.js 20+.
 
 ```bash
+# Run directly with npx
+npx crypto-markets-cli compare BTC --exchanges hyperliquid,okx,kraken
+
+# Or install as a library / CLI dependency
+npm install crypto-markets-cli
+```
+
+Or clone and build from source:
+
+```bash
 git clone https://github.com/harbourlark/crypto-markets-cli.git
 cd crypto-markets-cli
 npm install
@@ -42,17 +53,23 @@ npm run build
 ### CLI Usage
 
 ```bash
-# Compare BTC market specs across all 10 exchanges
-node dist/cli.js inspect BTC
+# Inspect BTC market specs across all 10 exchanges
+crypto-markets inspect BTC
 
-# Filter to specific exchanges and output JSON
-node dist/cli.js inspect ETH --exchanges hyperliquid,okx,kraken --json
+# Compare tick size, step size, min size, and max leverage across venues
+crypto-markets compare BTC --exchanges hyperliquid,binance,okx,kraken
+
+# Summarise spot/perp market coverage per exchange
+crypto-markets summary --exchanges hyperliquid,okx,kraken
+
+# Include comparison stats on inspect output (table or JSON)
+crypto-markets inspect ETH --quote USDC --stats --json
 
 # List Hyperliquid perpetual markets
-node dist/cli.js list hyperliquid --limit 15
+crypto-markets list hyperliquid --limit 15
 
 # Search across exchanges with a custom timeout (ms)
-node dist/cli.js search SOL --exchanges hyperliquid,binance,coinbase --timeout 8000
+crypto-markets search SOL --exchanges hyperliquid,binance,coinbase --timeout 8000
 ```
 
 CLI flags accept both `--flag value` and `--flag=value` forms. Invalid commands or flag values exit with code `2`.
@@ -61,6 +78,11 @@ CLI flags accept both `--flag value` and `--flag=value` forms. Invalid commands 
 
 ```ts
 import { inspectBase, searchMarkets } from 'crypto-markets-cli';
+import {
+  compareBaseAssetSpecs,
+  roundPriceToTick,
+  roundQuantityToStep,
+} from 'crypto-markets-cli/analytics';
 
 const controller = new AbortController();
 
@@ -70,7 +92,15 @@ const btc = await inspectBase('BTC', {
   signal: controller.signal,
 });
 
-console.table(btc.markets);
+const comparison = compareBaseAssetSpecs(btc.markets, 'BTC');
+console.log('Finest tick:', comparison.finestTick);
+console.log('Highest leverage:', comparison.highestLeverage);
+
+const hl = btc.markets.find((m) => m.exchange === 'hyperliquid');
+if (hl) {
+  console.log('Snapped price:', roundPriceToTick(95123.46, hl.tickSize, 'down'));
+  console.log('Snapped qty:', roundQuantityToStep(0.123456, hl.stepSize, hl.minSize));
+}
 
 const sol = await searchMarkets('SOL', {
   exchanges: ['hyperliquid', 'coinbase'],
@@ -79,13 +109,14 @@ const sol = await searchMarkets('SOL', {
 console.log(sol.markets.length, 'markets found');
 ```
 
-## Live Verification
+## Verification
 
-Run the zero-key mainnet smoke check to verify live responses from Hyperliquid, OKX, and Kraken:
+Run the deterministic unit tests and zero-key mainnet smoke check:
 
 ```bash
 npm run typecheck
 npm run build
+npm test
 npm run smoke
 ```
 

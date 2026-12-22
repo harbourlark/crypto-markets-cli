@@ -10,7 +10,26 @@ export {
 } from './types.js';
 export { fetchMarkets, inspectBase, searchMarkets } from './exchanges.js';
 export { resetExchangeClients } from './clients.js';
-export { formatMarketsTable } from './format.js';
+export {
+  formatBaseComparison,
+  formatExchangeCoverage,
+  formatMarketsTable,
+} from './format.js';
+export {
+  compareBaseAssetSpecs,
+  countDecimalPlaces,
+  parsePositiveDecimal,
+  rankByMaxLeverage,
+  roundPriceToTick,
+  roundQuantityToStep,
+  summariseExchangeCoverage,
+  type BaseAssetComparison,
+  type ExchangeCoverageSummary,
+  type RoundedQuantityResult,
+  type TickRoundingMode,
+  type VenueLeverageHighlight,
+  type VenueSpecHighlight,
+} from './analytics.js';
 export {
   DEFAULT_SEARCH_LIMIT,
   DEFAULT_TIMEOUT_MS,

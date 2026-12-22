@@ -19,13 +19,13 @@ All 10 active Siebly TypeScript SDKs are wired in directly:
 | Exchange | Market Type | npm Package | GitHub Repository |
 | --- | --- | --- | --- |
 | Hyperliquid | Perpetuals | `@siebly/hyperliquid-api` | https://github.com/sieblyio/hyperliquid-api |
-| Binance | Spot | `binance` | https://github.com/tiagosiebler/binance |
-| Bybit | Spot | `bybit-api` | https://github.com/tiagosiebler/bybit-api |
-| OKX | Spot | `okx-api` | https://github.com/tiagosiebler/okx-api |
-| Bitget | Spot | `bitget-api` | https://github.com/tiagosiebler/bitget-api |
-| KuCoin | Spot | `kucoin-api` | https://github.com/tiagosiebler/kucoin-api |
-| Gate.io | Spot | `gateio-api` | https://github.com/tiagosiebler/gateio-api |
-| Coinbase | Spot | `coinbase-api` | https://github.com/tiagosiebler/coinbase-api |
+| Binance | Spot | `binance` | https://github.com/sieblyio/binance |
+| Bybit | Spot | `bybit-api` | https://github.com/sieblyio/bybit-api |
+| OKX | Spot | `okx-api` | https://github.com/sieblyio/okx-api |
+| Bitget | Spot | `bitget-api` | https://github.com/sieblyio/bitget-api |
+| KuCoin | Spot | `kucoin-api` | https://github.com/sieblyio/kucoin-api |
+| Gate.io | Spot | `gateio-api` | https://github.com/sieblyio/gateio-api |
+| Coinbase | Spot | `coinbase-api` | https://github.com/sieblyio/coinbase-api |
 | Kraken | Spot | `@siebly/kraken-api` | https://github.com/sieblyio/kraken-api |
 | HTX | Spot | `@siebly/htx-api` | https://github.com/sieblyio/htx-api |
 

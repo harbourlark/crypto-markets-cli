@@ -1,5 +1,7 @@
 # crypto-markets-cli
 
+[![npm version](https://img.shields.io/npm/v/crypto-markets-cli.svg)](https://www.npmjs.com/package/crypto-markets-cli)
+
 Zero-config TypeScript CLI and library to inspect and compare live spot and perpetual market specifications (tick size, lot size, minimum order size, max leverage, and trading status) across **Hyperliquid** and 9 major crypto exchanges.
 
 Built on the typed [Siebly](https://siebly.io) Node.js/TypeScript exchange SDKs ([siebly.com](https://siebly.com) | [docs.siebly.com](https://docs.siebly.com/) | [Hyperliquid SDK docs](https://docs.siebly.com/hyperliquid/)). No API keys, no hardcoded exchange URLs, and no manual REST wrappers.
